@@ -10,11 +10,10 @@ const sequelize = new Sequelize(
     }
 );
 
-const Department = sequelize.define("Department", {
-    departmentName: DataTypes.STRING,
-    city: DataTypes.STRING,
+const role = sequelize.define("role", {
+    roleName: DataTypes.STRING,
 }, {
-    tableName: 'departments',
+    tableName: 'roles',
     timestamps: true,
     underscored: false,
 });
@@ -22,10 +21,10 @@ const Department = sequelize.define("Department", {
 const User = sequelize.define("User", {
     name: DataTypes.STRING,
     email: DataTypes.STRING,
-    departmentId: {
+    roleid: {
         type: DataTypes.INTEGER,
         references: {
-            model: Department,
+            model: role,
             key: 'id',
         },
         onDelete: 'CASCADE', 
@@ -38,11 +37,11 @@ const User = sequelize.define("User", {
 });
 
 // Ассоциации
-User.belongsTo(Department, { foreignKey: 'departmentId' });
-Department.hasMany(User, { foreignKey: 'departmentId' });
+User.belongsTo(role, { foreignKey: 'roleid' });
+role.hasMany(User, { foreignKey: 'roleid' });
 
 module.exports = {
     sequelize,
-    Department,
+    role,
     User
 };

@@ -1,6 +1,6 @@
 const express = require('express')
 const cors = require('cors')
-const { Department, User, sequelize } = require('./app/models');
+const { role, User, sequelize } = require('./app/models');
 
 const app = express()
 
@@ -37,15 +37,15 @@ async function initializeDatabase() {
     }
 
     try {
-        await Department.create({ departmentName: 'адмнка', city: 'Омск' });
-        await Department.create({ departmentName: 'Продажи',    city: 'Москва' });
-        await Department.create({ departmentName: 'Маркетинг',  city: 'СПб' });
-        await Department.create({ departmentName: 'HR',         city: 'New York' });
+        const role1 = await role.create({ roleName: 'Администратор' });
+        const role2 = await role.create({ roleName: 'Пользователь' });
+
+
  
-        await User.create({ name: 'John Doe', email: 'john@domain.com', departmentId: 2 });
-        await User.create({ name: 'Jane Doe', email: 'jane@domain.com', departmentId: 3 });
-        await User.create({ name: 'Ann Smith', email: 'ann@domain.com', departmentId: 1 });
-        await User.create({ name: 'Tom Smith', email: 'tom@domain.com', departmentId: 4 });
+        await User.create({ name: 'John Doe', email: 'john@domain.com', roleid: role1.id });
+        await User.create({ name: 'Jane Doe', email: 'jane@domain.com', roleid: role2.id });
+        await User.create({ name: 'Ann Smith', email: 'ann@domain.com', roleid: role1.id });
+        await User.create({ name: 'Tom Smith', email: 'tom@domain.com', roleid: role1.id });
 
         console.log('Запросы выполнены');
         
