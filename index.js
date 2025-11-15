@@ -1,5 +1,6 @@
 const express = require('express')
 const cors = require('cors')
+const { Department, User, sequelize } = require('./app/models');
 
 const app = express()
 
@@ -8,11 +9,8 @@ var corOptions = {
 }
 
 app.use(cors(corOptions))
-
 app.use(express.json())
-
 app.use(express.urlencoded({extended: true}))
-
 
 app.get('/',(req,res) =>{
     res.json({message: 'hello from api'})
@@ -20,13 +18,8 @@ app.get('/',(req,res) =>{
 
 const PORT = process.env.PORT || 8080
 
-app.listen(PORT, () => {
-    console.log('server is running on port -$(PORT')
-})
-
-const { Department, User, sequelize } = require('./models');
-
-(async () => {
+// Инициализация базы данных и запуск сервера
+async function initializeDatabase() {
     try {
         await sequelize.authenticate();
         console.log('Подключение к БД MySQL выполнено...');
@@ -58,7 +51,14 @@ const { Department, User, sequelize } = require('./models');
         
     } catch (error) {
         console.error('Запросы не выполнены ....', error.message);
-    } finally {
-        await sequelize.close();
     }
-})();
+}
+
+// Запускаем сервер после инициализации БД
+initializeDatabase().then(() => {
+    app.listen(PORT, () => {
+        console.log(`server is running on port - ${PORT}`) // исправлена строка с шаблонным литералом
+    })
+}).catch(error => {
+    console.error('Ошибка при инициализации:', error);
+});
