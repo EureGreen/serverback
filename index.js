@@ -50,6 +50,7 @@ async function initializeDatabase() {
         return;
     }
 
+
     try {
         await sequelize.sync({ force: true });
         console.log('База данных синхронизирована...');
