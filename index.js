@@ -27,7 +27,7 @@ app.use('/auth', authRoutes);
 app.use('/me', meRoutes);
 app.use('/admin', adminRoutes);
 
-// ✅ ИСПРАВЛЕНО: убрали '*' 
+// ИСПРАВЛЕНО: убрали '*' 
 app.use((req, res) => {
     res.status(404).json({ error: 'Маршрут не найден' });
 });

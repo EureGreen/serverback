@@ -5,7 +5,6 @@ const fs = require('fs');
 const sequelize = new Sequelize(
     'it422',
     'root',
-    'REMOVED', {
     'root', {
         host: 'localhost',
         dialect: 'mysql',
