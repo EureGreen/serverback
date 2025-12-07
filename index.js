@@ -60,41 +60,11 @@ async function initializeDatabase() {
     }
 
     try {
-        const { User, Task } = require('./app/models');
-        
-        // Создаем тестового администратора
-        await User.create({ 
-            name: 'Admin User', 
-            email: 'admin@domain.com', 
-            passwordHash: 'admin123',
-            role: 'admin',
-            isEmailVerified: true
-        });
-
-        // Создаем обычных пользователей
-        const user1 = await User.create({ 
-            name: 'John Doe', 
-            email: 'john@domain.com', 
-            passwordHash: 'user123',
-            role: 'user',
-            isEmailVerified: true
-        });
-
-        // Создаем тестовые задачи
-        await Task.create({
-            title: 'Первая задача',
-            description: 'Описание первой задачи',
-            status: 'NEW',
-            deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-            assigneeId: user1.id,
-            createdById: user1.id
-        });
-
-        console.log('Тестовые данные созданы');
-        
-    } catch (error) {
-        console.error('Ошибка при создании тестовых данных:', error.message);
-    }
+    const seedInitialData = require('./app/seeds/CreateUser');
+    await seedInitialData();
+} catch (error) {
+    console.error('Ошибка при создании тестовых данных:', error.message);
+}
 }
 
 // Запускаем сервер после инициализации БД

@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
+    "seed": "node seed.js",
+     "reset": "node -e \"require('./app/models').sequelize.sync({force: true}).then(() => console.log('База данных сброшена'))\" && npm run seed",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
