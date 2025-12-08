@@ -1,4 +1,4 @@
-const { User, Task } = require('../models');
+const { User, Task } = require('../../../app/models');
 
 async function seedInitialData() {
     try {

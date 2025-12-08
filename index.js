@@ -60,7 +60,7 @@ async function initializeDatabase() {
     }
 
     try {
-    const seedInitialData = require('./app/seeds/CreateUser');
+    const seedInitialData = require('./db/config/Seeds/CreateUser');
     await seedInitialData();
 } catch (error) {
     console.error('Ошибка при создании тестовых данных:', error.message);
