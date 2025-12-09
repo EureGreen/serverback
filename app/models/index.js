@@ -3,10 +3,10 @@ const path = require('path');
 const fs = require('fs');
 
 const sequelize = new Sequelize(
-    'it422',
-    'root',
-    'REMOVED', {
-        host: 'localhost',
+    process.env.DB_NAME,
+    process.env.DB_USER,
+     process.env.DB_PASSWORD, {
+        host: process.env.DB_HOST,
         dialect: 'mysql',
         logging: false,
     }
