@@ -1,26 +1,22 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
+const { authenticateToken } = require('../middlewares/auth');  
 
-// POST /auth/signup - Регистрация нового пользователя
+// Регистрация и подтверждение email
 router.post('/signup', authController.signup);
-
-// POST /auth/signin - Авторизация
-router.post('/signin', authController.signin);
-
-// POST /auth/refresh - Обновление токенов
-router.post('/refresh', authController.refresh);
-
-// POST /auth/recovery/request - Запрос восстановления пароля
-router.post('/recovery/request', authController.recoveryRequest);
-
-// POST /auth/recovery/reset - Сброс пароля по токену
-router.post('/recovery/reset', authController.recoveryReset);
-
-// GET /auth/verify - Подтверждение email по токену
 router.get('/verify', authController.verify);
-
-// POST /auth/verify/resend - Повторная отправка письма подтверждения
+router.post('/verify', authController.verify); 
 router.post('/verify/resend', authController.verifyResend);
+
+// Авторизация и токены
+router.post('/signin', authController.signin);
+router.post('/refresh', authController.refresh);
+router.post('/logout', authenticateToken, authController.logout);
+router.post('/logout/all', authenticateToken, authController.logoutAll);
+
+// Восстановление пароля
+router.post('/recovery/request', authController.recoveryRequest);
+router.post('/recovery/reset', authController.recoveryReset);
 
 module.exports = router;
