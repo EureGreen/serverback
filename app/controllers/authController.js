@@ -25,14 +25,14 @@ const authController = {
       const user = await User.create({
         name,
         email,
-        passwordHash: await bcrypt.hash(password, 10), 
+        passwordHash: password, 
         role: 'user',
         isEmailVerified: false,
         lastVerificationEmailSent: null
       });
 
       const verificationToken = await user.generateEmailVerificationToken();
-      const verificationUrl = `${process.env.APP_URL}/auth/verify?token=${verificationToken}`;
+      const verificationUrl = `${process.env.APP_URL}/api/v1/auth/verify?token=${verificationToken}`;
       
       try {
         await transporter.sendMail({
@@ -152,7 +152,7 @@ verify: async (req, res) => {
           <div class="container">
             <h2>Подтверждение email</h2>
             <p>Введите токен из письма:</p>
-            <form method="POST" action="/auth/verify">
+            <form method="POST" action="/api/v1/auth/verify">
               <input type="text" name="token" placeholder="Введите токен" required>
               <button type="submit">Подтвердить email</button>
             </form>
@@ -182,7 +182,7 @@ verify: async (req, res) => {
         <body>
           <h2>Ошибка подтверждения email</h2>
           <p>Неверный или просроченный токен верификации.</p>
-          <p><a href="/auth/verify">Попробовать снова</a></p>
+          <p><a href="/api/v1/auth/verify">Попробовать снова</a></p>
         </body>
         </html>
       `);
@@ -251,7 +251,7 @@ verifyResend: async (req, res) => {
     );
 
     const verificationToken = await user.generateEmailVerificationToken();
-    const verificationUrl = `${process.env.APP_URL}/auth/verify?token=${verificationToken}`;
+    const verificationUrl = `${process.env.APP_URL}/api/v1/auth/verify?token=${verificationToken}`;
     
     try {
       await transporter.sendMail({
@@ -420,7 +420,7 @@ verifyResend: async (req, res) => {
       }
 
       const resetToken = await user.generatePasswordResetToken();
-      const resetUrl = `${process.env.APP_URL}/reset-password?token=${resetToken}`;
+      const resetUrl = `${process.env.APP_URL}/api/v1/reset-password?token=${resetToken}`;
 
       try {
         await transporter.sendMail({

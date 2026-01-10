@@ -4,10 +4,7 @@ const cors = require('cors');
 const { sequelize } = require('./app/models');
 
 // Импорт роутов
-const authRoutes = require('./app/routes/auth');
-const meRoutes = require('./app/routes/me');
-const adminRoutes = require('./app/routes/admin');
-
+const apiRouter = require('./app/routes/router');
 const app = express();
 
 // Middleware
@@ -24,9 +21,7 @@ app.get('/', (req, res) => {
 });
 
 // Подключение роутов
-app.use('/auth', authRoutes);
-app.use('/me', meRoutes);
-app.use('/admin', adminRoutes);
+app.use('/api/v1', apiRouter);
 
 // ИСПРАВЛЕНО: убрали '*' 
 app.use((req, res) => {
