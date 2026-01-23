@@ -1,0 +1,45 @@
+# ========================
+# БАЗА ДАННЫХ (MySQL)
+# ========================
+DB_NAME=#название бд
+DB_USER=#имя пользователя бд                    
+DB_PASSWORD=#пароль бд            
+DB_HOST=#стандарт (хост бд)
+DB_PORT=#порт бд
+DB_DIALECT=#mysql 
+
+        
+# ========================
+# ПРИЛОЖЕНИЕ
+# ========================
+PORT=порт #приложения                       # ВАЖНО: index.js использует в себе порт
+NODE_ENV=#development
+APP_URL=http://localhost:#port
+BASE_URL=http://localhost:#port    для emailService.js
+APP_NAME="Web Programming Exam App"
+
+# ========================
+# JWT ТОКЕНЫ
+# ========================
+JWT_SECRET=#your-super-secret-jwt-key-change-this-in-production-123!
+JWT_ACCESS_EXPIRES_IN=#15m время жизни токенов
+JWT_REFRESH_EXPIRES_IN=#7d
+
+# ========================
+# EMAIL (Gmail)
+# ========================
+EMAIL_USER=      # ВАЖНО: реальный email
+EMAIL_PASS=      # App Password гугл майла (16 символов без пробелов)
+EMAIL_FROM=      # можно = EMAIL_USER
+EMAIL_SERVICE=gmail
+
+# ========================
+# CORS (если используется фронтенд)
+# ========================
+CORS_ORIGIN=http://localhost:8081    # из index.js
+
+# ========================
+# ДЛЯ РАЗРАБОТКИ
+# ========================
+# DISABLE_EMAIL=false                # true чтобы отключить отправку email
+# FORCE_SYNC=true                    # осторожно: пересоздает таблицы

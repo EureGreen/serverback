@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { sequelize } = require('./app/models');
+const swaggerUi = require('swagger-ui-express');
+const YAML = require('yamljs');
 
 // Импорт роутов
 const apiRouter = require('./app/routes/router');
@@ -15,10 +17,16 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static('uploads'));
 
+// Загружаем Swagger документацию
+const swaggerDocument = YAML.load('./openapi.yaml');
+
 // Основной маршрут
 app.get('/', (req, res) => {
     res.json({ message: 'hello from api' });
 });
+
+// Подключение Swagger UI
+app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // Подключение роутов
 app.use('/api/v1', apiRouter);
@@ -71,3 +79,5 @@ initializeDatabase().then(() => {
 }).catch(error => {
     console.error('Ошибка при инициализации:', error);
 });
+
+

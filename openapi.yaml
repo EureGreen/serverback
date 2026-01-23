@@ -1,0 +1,1042 @@
+openapi: 3.0.0
+info:
+  title: Web Programming Exam API
+  description: |
+    API для системы управления пользователями и задачами.
+    
+    ## Аутентификация
+    Большинство эндпоинтов требуют JWT токен. Добавьте в заголовки:
+    ```
+    Authorization: Bearer <ваш_jwt_токен>
+    ```
+    
+    ## Роли пользователей
+    - **user**: обычный пользователь (доступ к /me/**)
+    - **admin**: администратор (дополнительный доступ к /admin/**)
+    
+    ## Важные заметки
+    - Email должен быть подтвержден для доступа к защищенным маршрутам
+    - Для отправки email требуется корректная настройка SMTP в .env
+  version: 1.0.0
+  contact:
+    name: Erik
+    email: erik@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Локальный сервер разработки
+  - url: https://api.example.com/api/v1
+    description: Продакшен сервер
+
+tags:
+  - name: Auth
+    description: Аутентификация, регистрация, восстановление пароля
+  - name: User
+    description: Управление профилем пользователя
+  - name: Tasks
+    description: Управление задачами
+  - name: Admin
+    description: Административные функции (требуют роль admin)
+  - name: Files
+    description: Загрузка и управление файлами
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        JWT токен полученный при авторизации (/auth/signin).
+        Добавьте в заголовки: `Authorization: Bearer <токен>`
+  
+
+paths:
+  # ==================== АУТЕНТИФИКАЦИЯ ====================
+  /auth/signup:
+    post:
+      tags: [Auth]
+      summary: Регистрация нового пользователя
+      description: |
+        Регистрация пользователя. После регистрации на email придет письмо с подтверждением.
+        
+        **Важно:** Пользователь не сможет авторизоваться пока не подтвердит email.
+      operationId: signup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                  example: "Иван Иванов"
+                email:
+                  type: string
+                  format: email
+                  example: "user@example.com"
+                password:
+                  type: string
+                  minLength: 6
+                  example: "password123"
+      responses:
+        '201':
+          description: Пользователь успешно зарегистрирован
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Пользователь успешно зарегистрирован. Проверьте email для подтверждения."
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Неверные данные или пользователь уже существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/signin:
+    post:
+      tags: [Auth]
+      summary: Авторизация пользователя
+      description: Вход в систему. Возвращает JWT токены.
+      operationId: signin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "user@example.com"
+                password:
+                  type: string
+                  example: "password123"
+      responses:
+        '200':
+          description: Успешная авторизация
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Не указаны email или пароль
+        '401':
+          description: Неверный email или пароль
+        '403':
+          description: |
+            - Аккаунт заблокирован (isBlocked: true)
+            - Email не подтвержден (требуется подтверждение)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /auth/verify:
+    get:
+      tags: [Auth]
+      summary: Подтверждение email (по ссылке из письма)
+      description: Подтверждение email по токену из письма
+      operationId: verifyEmail
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Токен подтверждения из email
+      responses:
+        '200':
+          description: Email успешно подтвержден
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Email успешно подтвержден"
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Неверный или просроченный токен
+        '500':
+          description: Внутренняя ошибка сервера
+    
+    post:
+      tags: [Auth]
+      summary: Подтверждение email (через API)
+      description: Альтернативный способ подтверждения email
+      operationId: verifyEmailPost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  description: Токен подтверждения
+      responses:
+        '200':
+          description: Email успешно подтвержден
+        '400':
+          description: Неверный или просроченный токен
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /auth/verify/resend:
+    post:
+      tags: [Auth]
+      summary: Повторная отправка письма подтверждения
+      description: |
+        Отправка письма подтверждения повторно.
+        Ограничение: не чаще 1 раза в 2 минуты.
+      operationId: resendVerification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "user@example.com"
+      responses:
+        '200':
+          description: Письмо отправлено повторно
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Письмо с подтверждением отправлено повторно"
+                  retryAfter:
+                    type: integer
+                    description: Время до следующей отправки в секундах
+        '400':
+          description: Email уже подтвержден
+        '404':
+          description: Пользователь не найден
+        '429':
+          description: Слишком много запросов
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Обновление токенов
+      description: Получение новой пары access/refresh токенов
+      operationId: refreshTokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+      responses:
+        '200':
+          description: Токены успешно обновлены
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Не указан refresh token
+        '403':
+          description: Неверный refresh token или email не подтвержден
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Выход из системы
+      description: Отзыв refresh токена (выход с одного устройства)
+      security:
+        - bearerAuth: []
+      operationId: logout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+      responses:
+        '200':
+          description: Успешный выход
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Успешный выход из системы"
+                  logoutTime:
+                    type: string
+                    format: date-time
+        '400':
+          description: Не указан refresh token
+        '401':
+          description: Не авторизован
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /auth/logout/all:
+    post:
+      tags: [Auth]
+      summary: Выход со всех устройств
+      description: Отзыв всех refresh токенов пользователя
+      security:
+        - bearerAuth: []
+      operationId: logoutAll
+      responses:
+        '200':
+          description: Выход выполнен со всех устройств
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Выполнен выход со всех устройств"
+                  devicesRevoked:
+                    type: boolean
+                    example: true
+        '401':
+          description: Не авторизован
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /auth/recovery/request:
+    post:
+      tags: [Auth]
+      summary: Запрос восстановления пароля
+      description: |
+        Отправка письма со ссылкой для сброса пароля.
+        Для безопасности всегда возвращает успех, даже если email не найден.
+      operationId: requestPasswordRecovery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "user@example.com"
+      responses:
+        '200':
+          description: |
+            Всегда возвращает успех (в целях безопасности).
+            Если email существует, письмо отправлено.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Если email существует, инструкции по сбросу пароля будут отправлены"
+        '429':
+          description: Слишком много запросов (ограничение: 1 раз в 5 минут)
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /auth/recovery/reset:
+    post:
+      tags: [Auth]
+      summary: Сброс пароля по токену
+      description: Установка нового пароля по токену из письма
+      operationId: resetPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token:
+                  type: string
+                  description: Токен из письма восстановления
+                newPassword:
+                  type: string
+                  minLength: 6
+                  example: "newPassword123"
+      responses:
+        '200':
+          description: Пароль успешно изменен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Пароль успешно изменен"
+        '400':
+          description: Неверный или просроченный токен, или слабый пароль
+        '500':
+          description: Внутренняя ошибка сервера
+
+  # ==================== ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ (/me) ====================
+  /me:
+    get:
+      tags: [User]
+      summary: Получить профиль текущего пользователя
+      description: Получение информации о текущем авторизованном пользователе
+      security:
+        - bearerAuth: []
+      operationId: getProfile
+      responses:
+        '200':
+          description: Профиль пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Не авторизован
+        '500':
+          description: Внутренняя ошибка сервера
+    
+    patch:
+      tags: [User]
+      summary: Обновить профиль
+      description: Обновление информации профиля
+      security:
+        - bearerAuth: []
+      operationId: updateProfile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                email:
+                  type: string
+                  format: email
+                avatarUrl:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Профиль обновлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Неверные данные
+        '401':
+          description: Не авторизован
+        '500':
+          description: Внутренняя ошибка сервера
+    
+    delete:
+      tags: [User]
+      summary: Удалить профиль
+      description: Удаление аккаунта текущего пользователя
+      security:
+        - bearerAuth: []
+      operationId: deleteProfile
+      responses:
+        '200':
+          description: Аккаунт успешно удален
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Аккаунт успешно удален"
+        '401':
+          description: Не авторизован
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /me/upload:
+    post:
+      tags: [Files, User]
+      summary: Загрузить аватар
+      description: Загрузка аватара пользователя
+      security:
+        - bearerAuth: []
+      operationId: uploadAvatar
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: Файл аватара (изображение)
+      responses:
+        '200':
+          description: Аватар успешно загружен
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Аватар успешно загружен"
+                  avatarUrl:
+                    type: string
+                    example: "/uploads/avatar.jpg"
+        '400':
+          description: Неверный файл или формат
+        '401':
+          description: Не авторизован
+        '500':
+          description: Внутренняя ошибка сервера
+    
+    delete:
+      tags: [Files, User]
+      summary: Удалить аватар
+      description: Удаление аватара пользователя
+      security:
+        - bearerAuth: []
+      operationId: deleteAvatar
+      responses:
+        '200':
+          description: Аватар успешно удален
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Аватар успешно удален"
+        '401':
+          description: Не авторизован
+        '500':
+          description: Внутренняя ошибка сервера
+
+  # ==================== ЗАДАЧИ ПОЛЬЗОВАТЕЛЯ (/me/task) ====================
+  /me/task:
+    get:
+      tags: [Tasks]
+      summary: Получить задачи текущего пользователя
+      description: |
+        Получение списка задач, где пользователь:
+        - Создатель задачи (createdBy)
+        - Исполнитель задачи (assignee)
+      security:
+        - bearerAuth: []
+      operationId: getUserTasks
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [NEW, IN_PROGRESS, COMPLETED, CANCELLED]
+          description: Фильтр по статусу
+        - $ref: '#/components/schemas/Pagination/properties/page'
+        - $ref: '#/components/schemas/Pagination/properties/limit'
+      responses:
+        '200':
+          description: Список задач
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '401':
+          description: Не авторизован
+        '500':
+          description: Внутренняя ошибка сервера
+    
+    post:
+      tags: [Tasks]
+      summary: Создать новую задачу
+      description: Создание задачи. Текущий пользователь становится создателем.
+      security:
+        - bearerAuth: []
+      operationId: createTask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  example: "Завершить проект"
+                description:
+                  type: string
+                  nullable: true
+                  example: "Описание задачи"
+                status:
+                  type: string
+                  enum: [NEW, IN_PROGRESS, COMPLETED, CANCELLED]
+                  default: "NEW"
+                deadline:
+                  type: string
+                  format: date-time
+                  nullable: true
+                assigneeId:
+                  type: integer
+                  nullable: true
+                  description: ID пользователя-исполнителя (если отличается от создателя)
+      responses:
+        '201':
+          description: Задача успешно создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Не указан заголовок задачи
+        '401':
+          description: Не авторизован
+        '404':
+          description: Исполнитель не найден (если указан assigneeId)
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /me/task/{taskId}:
+    get:
+      tags: [Tasks]
+      summary: Получить задачу по ID
+      description: Получение информации о конкретной задаче
+      security:
+        - bearerAuth: []
+      operationId: getTask
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID задачи
+      responses:
+        '200':
+          description: Информация о задаче
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          description: Не авторизован
+        '404':
+          description: Задача не найдена
+        '500':
+          description: Внутренняя ошибка сервера
+    
+    patch:
+      tags: [Tasks]
+      summary: Обновить задачу
+      description: Обновление информации о задаче
+      security:
+        - bearerAuth: []
+      operationId: updateTask
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                description:
+                  type: string
+                  nullable: true
+                status:
+                  type: string
+                  enum: [NEW, IN_PROGRESS, COMPLETED, CANCELLED]
+                deadline:
+                  type: string
+                  format: date-time
+                  nullable: true
+                assigneeId:
+                  type: integer
+                  nullable: true
+      responses:
+        '200':
+          description: Задача обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Неверные данные
+        '401':
+          description: Не авторизован
+        '403':
+          description: Нет прав на обновление задачи
+        '404':
+          description: Задача не найдена
+        '500':
+          description: Внутренняя ошибка сервера
+    
+    delete:
+      tags: [Tasks]
+      summary: Удалить задачу
+      description: Удаление задачи
+      security:
+        - bearerAuth: []
+      operationId: deleteTask
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Задача удалена
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Задача успешно удалена"
+        '401':
+          description: Не авторизован
+        '403':
+          description: Нет прав на удаление задачи
+        '404':
+          description: Задача не найдена
+        '500':
+          description: Внутренняя ошибка сервера
+
+  # ==================== АДМИНИСТРАТИВНЫЕ ФУНКЦИИ (/admin) ====================
+  /admin/user:
+    get:
+      tags: [Admin]
+      summary: Получить список всех пользователей
+      description: Получение списка всех пользователей (требуется роль admin)
+      security:
+        - bearerAuth: []
+      operationId: getUsers
+      parameters:
+        - $ref: '#/components/schemas/Pagination/properties/page'
+        - $ref: '#/components/schemas/Pagination/properties/limit'
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [user, admin]
+          description: Фильтр по роли
+        - name: isBlocked
+          in: query
+          schema:
+            type: boolean
+          description: Фильтр по статусу блокировки
+      responses:
+        '200':
+          description: Список пользователей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '401':
+          description: Не авторизован
+        '403':
+          description: Недостаточно прав (требуется роль admin)
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /admin/user/{userId}:
+    get:
+      tags: [Admin]
+      summary: Получить пользователя по ID
+      description: Получение информации о пользователе по ID (требуется роль admin)
+      security:
+        - bearerAuth: []
+      operationId: getUserById
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID пользователя
+      responses:
+        '200':
+          description: Информация о пользователе
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Не авторизован
+        '403':
+          description: Недостаточно прав
+        '404':
+          description: Пользователь не найден
+        '500':
+          description: Внутренняя ошибка сервера
+    
+    patch:
+      tags: [Admin]
+      summary: Обновить пользователя
+      description: Обновление информации о пользователе (требуется роль admin)
+      security:
+        - bearerAuth: []
+      operationId: updateUser
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                email:
+                  type: string
+                  format: email
+                role:
+                  type: string
+                  enum: [user, admin]
+                isBlocked:
+                  type: boolean
+                avatarUrl:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Пользователь обновлен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Неверные данные
+        '401':
+          description: Не авторизован
+        '403':
+          description: Недостаточно прав
+        '404':
+          description: Пользователь не найден
+        '500':
+          description: Внутренняя ошибка сервера
+    
+    delete:
+      tags: [Admin]
+      summary: Удалить пользователя
+      description: Удаление пользователя по ID (требуется роль admin)
+      security:
+        - bearerAuth: []
+      operationId: deleteUser
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Пользователь удален
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Пользователь успешно удален"
+        '401':
+          description: Не авторизован
+        '403':
+          description: Недостаточно прав
+        '404':
+          description: Пользователь не найден
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /admin/task:
+    get:
+      tags: [Admin]
+      summary: Получить список всех задач
+      description: Получение списка всех задач в системе (требуется роль admin)
+      security:
+        - bearerAuth: []
+      operationId: getAllTasks
+      parameters:
+        - $ref: '#/components/schemas/Pagination/properties/page'
+        - $ref: '#/components/schemas/Pagination/properties/limit'
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [NEW, IN_PROGRESS, COMPLETED, CANCELLED]
+          description: Фильтр по статусу
+        - name: assigneeId
+          in: query
+          schema:
+            type: integer
+          description: Фильтр по исполнителю
+        - name: createdById
+          in: query
+          schema:
+            type: integer
+          description: Фильтр по создателю
+      responses:
+        '200':
+          description: Список всех задач
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '401':
+          description: Не авторизован
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /admin/task/{taskId}:
+    get:
+      tags: [Admin]
+      summary: Получить задачу по ID
+      description: Получение информации о задаче по ID (требуется роль admin)
+      security:
+        - bearerAuth: []
+      operationId: getTaskAdmin
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Информация о задаче
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          description: Не авторизован
+        '403':
+          description: Недостаточно прав
+        '404':
+          description: Задача не найдена
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /admin/user/{userId}/task:
+    get:
+      tags: [Admin]
+      summary: Получить задачи пользователя
+      description: Получение всех задач конкретного пользователя (требуется роль admin)
+      security:
+        - bearerAuth: []
+      operationId: getUserTasksAdmin
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: ID пользователя
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [assigned, created, all]
+            default: "all"
+          description: Тип задач (assigned - назначенные, created - созданные)
+      responses:
+        '200':
+          description: Список задач пользователя
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '401':
+          description: Не авторизован
+        '403':
+          description: Недостаточно прав
+        '404':
+          description: Пользователь не найден
+        '500':
+          description: Внутренняя ошибка сервера
