@@ -1,17 +1,16 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken, requireAdmin } = require('../middlewares/auth');
+const requireEmailVerified = require('../middlewares/requireEmailVerified');
 const adminController = require('../controllers/adminController');
 
-// Пользователи
-router.get('/user', authenticateToken, requireAdmin, adminController.getUsers);
-router.get('/user/:userId', authenticateToken, requireAdmin, adminController.getUser);
-router.patch('/user/:userId', authenticateToken, requireAdmin, adminController.updateUser);
-router.delete('/user/:userId', authenticateToken, requireAdmin, adminController.deleteUser);
+router.get('/user', authenticateToken, requireEmailVerified, requireAdmin, adminController.getUsers);
+router.get('/user/:userId', authenticateToken, requireEmailVerified, requireAdmin, adminController.getUser);
+router.patch('/user/:userId', authenticateToken, requireEmailVerified, requireAdmin, adminController.updateUser);
+router.delete('/user/:userId', authenticateToken, requireEmailVerified, requireAdmin, adminController.deleteUser);
 
-// Задачи
-router.get('/task', authenticateToken, requireAdmin, adminController.getTasks);
-router.get('/task/:taskId', authenticateToken, requireAdmin, adminController.getTask);
-router.get('/user/:userId/task', authenticateToken, requireAdmin, adminController.getUserTasks);
+router.get('/task', authenticateToken, requireEmailVerified, requireAdmin, adminController.getTasks);
+router.get('/task/:taskId', authenticateToken, requireEmailVerified, requireAdmin, adminController.getTask);
+router.get('/user/:userId/task', authenticateToken, requireEmailVerified, requireAdmin, adminController.getUserTasks);
 
 module.exports = router;

@@ -2,7 +2,7 @@ const { DataTypes } = require('sequelize');
 
 module.exports = (sequelize) => {
     const PasswordResetToken = sequelize.define("PasswordResetToken", {
-        token: {
+        tokenHash: {
             type: DataTypes.STRING,
             allowNull: false,
             unique: true

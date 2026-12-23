@@ -7,6 +7,10 @@ const YAML = require('yamljs');
 
 // Импорт роутов
 const apiRouter = require('./app/routes/router');
+
+// Импорт обработчика ошибок
+const errorHandler = require('./app/middlewares/errorHandler');
+
 const app = express();
 
 // Middleware
@@ -31,16 +35,13 @@ app.use('/api/v1/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 // Подключение роутов
 app.use('/api/v1', apiRouter);
 
-// ИСПРАВЛЕНО: убрали '*' 
+// 404 — после всех маршрутов, формат по ТЗ
 app.use((req, res) => {
-    res.status(404).json({ error: 'Маршрут не найден' });
+    res.status(404).json({ message: 'Маршрут не существует', errCode: 1 });
 });
 
-// Глобальная обработка ошибок
-app.use((error, req, res, next) => {
-    console.error('Global error handler:', error);
-    res.status(500).json({ error: 'Внутренняя ошибка сервера' });
-});
+// Глобальная обработка ошибок — последним
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 8080;
 
@@ -54,7 +55,6 @@ async function initializeDatabase() {
         return;
     }
 
-
     try {
         await sequelize.sync({ force: true });
         console.log('База данных синхронизирована...');
@@ -64,11 +64,11 @@ async function initializeDatabase() {
     }
 
     try {
-    const seedInitialData = require('./db/config/Seeds/CreateUser');
-    await seedInitialData();
-} catch (error) {
-    console.error('Ошибка при создании тестовых данных:', error.message);
-}
+        const seedInitialData = require('./db/config/Seeds/CreateUser');
+        await seedInitialData();
+    } catch (error) {
+        console.error('Ошибка при создании тестовых данных:', error.message);
+    }
 }
 
 // Запускаем сервер после инициализации БД
@@ -79,5 +79,3 @@ initializeDatabase().then(() => {
 }).catch(error => {
     console.error('Ошибка при инициализации:', error);
 });
-
-

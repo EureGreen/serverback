@@ -2,7 +2,7 @@ const { DataTypes } = require('sequelize');
 
 module.exports = (sequelize) => {
     const EmailVerificationToken = sequelize.define("EmailVerificationToken", {
-        token: {
+        tokenHash: {
             type: DataTypes.STRING,
             allowNull: false,
             unique: true

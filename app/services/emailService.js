@@ -7,7 +7,7 @@ class EmailService {
             service: process.env.EMAIL_SERVICE || 'gmail',
             auth: {
                 user: process.env.EMAIL_USER,
-                pass: process.env.EMAIL_PASSWORD
+                pass: process.env.EMAIL_PASS
             }
         });
         
@@ -63,7 +63,7 @@ class EmailService {
                 }
             }
 
-            const verificationUrl = `${process.env.BASE_URL || 'http://localhost:3000'}/api/auth/verify?token=${token}`;
+            const verificationUrl = `${process.env.APP_URL || 'http://localhost:3000'}/api/v1/auth/verify?token=${token}`;
             
             const mailOptions = {
                 from: `"${process.env.APP_NAME || 'Приложение'}" <${process.env.EMAIL_USER}>`,
@@ -109,7 +109,7 @@ class EmailService {
     // Отправка письма сброса пароля
     async sendPasswordResetEmail(user, token) {
         try {
-            const resetUrl = `${process.env.BASE_URL || 'http://localhost:3000'}/reset-password?token=${token}`;
+            const resetUrl = `${process.env.APP_URL || 'http://localhost:3000'}/reset-password?token=${token}`;
             
             const mailOptions = {
                 from: `"${process.env.APP_NAME || 'Приложение'}" <${process.env.EMAIL_USER}>`,
